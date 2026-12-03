@@ -213,6 +213,61 @@ public static class LF_BuildFinal
         Box(kb.transform, "LegL", new Vector3(-0.45f, 0.37f, 0f), new Vector3(0.05f, 0.74f, 0.05f), matKeyBody);
         Box(kb.transform, "LegR", new Vector3(0.45f, 0.37f, 0f), new Vector3(0.05f, 0.74f, 0.05f), matKeyBody);
 
+        // 엔지니어석(FOH): 객석 뒤쪽 오른쪽에서 무대를 바라보는 믹싱 데스크
+        var matFohTable = MakeMat("Materials/LF_FohTable.mat", lit);
+        matFohTable.SetColor("_BaseColor", new Color(0.12f, 0.12f, 0.13f, 1f));
+        matFohTable.SetFloat("_Smoothness", 0.3f);
+        var matConsole = MakeMat("Materials/LF_FohConsole.mat", lit);
+        matConsole.SetColor("_BaseColor", new Color(0.05f, 0.05f, 0.07f, 1f));
+        matConsole.SetFloat("_Smoothness", 0.5f);
+        var matFader = MakeMat("Materials/LF_FohFader.mat", lit);
+        matFader.SetColor("_BaseColor", new Color(0.78f, 0.78f, 0.8f, 1f));
+        var matKnob = MakeMat("Materials/LF_FohKnob.mat", lit);
+        matKnob.SetColor("_BaseColor", new Color(0.85f, 0.2f, 0.3f, 1f));
+        var matScreen = MakeMat("Materials/LF_FohScreen.mat", unlit);
+        matScreen.SetColor("_BaseColor", new Color(0.45f, 0.75f, 1f, 1f));
+
+        var foh = new GameObject("EngineerBooth");
+        foh.transform.SetParent(root, false);
+        foh.transform.position = new Vector3(2.4f, 0.3f, -5.4f);     // 단(0.3m) 위에 올림
+        Box(foh.transform, "TableTop", new Vector3(0f, 0.74f, 0f), new Vector3(1.9f, 0.05f, 0.75f), matFohTable);
+        foreach (var lx in new[] { -0.85f, 0.85f })
+            foreach (var lz in new[] { -0.3f, 0.3f })
+                Box(foh.transform, "Leg", new Vector3(lx, 0.36f, lz), new Vector3(0.05f, 0.72f, 0.05f), matKeyBody);
+
+        var con = new GameObject("MixingConsole");
+        con.transform.SetParent(foh.transform, false);
+        con.transform.localPosition = new Vector3(-0.25f, 0.80f, 0f);
+        con.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
+        Box(con.transform, "Body", new Vector3(0f, 0.04f, 0f), new Vector3(0.95f, 0.08f, 0.5f), matConsole);
+        for (int ch = 0; ch < 8; ch++)
+        {
+            float cx = -0.39f + ch * 0.11f;
+            Box(con.transform, "Fader_" + ch, new Vector3(cx, 0.092f, 0.07f), new Vector3(0.02f, 0.02f, 0.07f), matFader);
+            Box(con.transform, "Knob_" + ch, new Vector3(cx, 0.093f, -0.12f), new Vector3(0.03f, 0.025f, 0.03f), matKnob);
+        }
+
+        Box(foh.transform, "LaptopBase", new Vector3(0.6f, 0.775f, 0.05f), new Vector3(0.34f, 0.02f, 0.24f), matConsole);
+        Box(foh.transform, "LaptopScreen", new Vector3(0.6f, 0.89f, 0.17f), new Vector3(0.34f, 0.22f, 0.01f), matScreen);
+        foh.transform.Find("LaptopScreen").localRotation = Quaternion.Euler(-12f, 0f, 0f);
+        Box(foh.transform, "RackCase", new Vector3(-1.25f, 0.45f, 0f), new Vector3(0.5f, 0.9f, 0.55f), matConsole);
+
+        var chair = new GameObject("EngineerChair");
+        chair.transform.SetParent(foh.transform, false);
+        chair.transform.localPosition = new Vector3(-0.2f, 0f, -0.95f);
+        Cyl(chair.transform, "Base", new Vector3(0f, 0f, 0f), 0.26f, 0.05f, 0.05f, matConsole);
+        Cyl(chair.transform, "Post", new Vector3(0f, 0.05f, 0f), 0.03f, 0.03f, 0.40f, matFader);
+        Cyl(chair.transform, "Seat", new Vector3(0f, 0.45f, 0f), 0.22f, 0.22f, 0.06f, matConsole);
+
+        var lamp = new GameObject("BoothLamp");
+        lamp.transform.SetParent(foh.transform, false);
+        lamp.transform.localPosition = new Vector3(0f, 1.4f, 0.1f);
+        var ll = lamp.AddComponent<Light>();
+        ll.type = LightType.Point;
+        ll.color = new Color(0.55f, 0.75f, 1f);
+        ll.intensity = 2.5f;
+        ll.range = 3f;
+
         // 계획 + 코멘트: 바 카운터와 음료병 (음식과 음료를 파는 공간)
         var matCounter = MakeMat("Materials/LF_BarCounter.mat", lit);
         matCounter.SetColor("_BaseColor", new Color(0.18f, 0.08f, 0.04f, 1f));
@@ -234,6 +289,25 @@ public static class LF_BuildFinal
         matShaker.SetColor("_BaseColor", new Color(0.85f, 0.86f, 0.9f, 1f));
         matShaker.SetFloat("_Metallic", 0.95f);
         matShaker.SetFloat("_Smoothness", 0.9f);
+        // 엔지니어석 단차(0.3m 높은 단 + 계단 한 칸)와 칸막이
+        var matPartition = MakeMat("Materials/LF_FohPartition.mat", lit);
+        matPartition.SetColor("_BaseColor", new Color(0.10f, 0.05f, 0.03f, 1f));
+        matPartition.SetFloat("_Smoothness", 0.4f);
+        var platform = new GameObject("EngineerPlatform");
+        platform.transform.SetParent(root, false);
+        Box(platform.transform, "Deck", new Vector3(2.5f, 0.15f, -5.9f), new Vector3(3.4f, 0.3f, 2.4f), matPartition);
+        Box(platform.transform, "Step", new Vector3(1.7f, 0.075f, -4.45f), new Vector3(1.0f, 0.15f, 0.4f), matPartition);
+        // 칸막이: 앞쪽은 계단 자리(x 1.2~2.2)를 비워 두고, 오른쪽과 왼쪽 옆은 막음
+        Box(platform.transform, "Partition_FrontRight", new Vector3(3.2f, 0.775f, -4.78f), new Vector3(2.0f, 0.95f, 0.06f), matPartition);
+        Box(platform.transform, "Partition_FrontLeft", new Vector3(1.0f, 0.775f, -4.78f), new Vector3(0.4f, 0.95f, 0.06f), matPartition);
+        Box(platform.transform, "Partition_Right", new Vector3(4.17f, 0.775f, -5.9f), new Vector3(0.06f, 0.95f, 2.4f), matPartition);
+        Box(platform.transform, "Partition_Left", new Vector3(0.83f, 0.775f, -5.9f), new Vector3(0.06f, 0.95f, 2.4f), matPartition);
+        var matRail = matShaker;
+        Box(platform.transform, "Rail_FrontRight", new Vector3(3.2f, 1.27f, -4.78f), new Vector3(2.05f, 0.04f, 0.1f), matRail);
+        Box(platform.transform, "Rail_FrontLeft", new Vector3(1.0f, 1.27f, -4.78f), new Vector3(0.45f, 0.04f, 0.1f), matRail);
+        Box(platform.transform, "Rail_Right", new Vector3(4.17f, 1.27f, -5.9f), new Vector3(0.1f, 0.04f, 2.45f), matRail);
+        Box(platform.transform, "Rail_Left", new Vector3(0.83f, 1.27f, -5.9f), new Vector3(0.1f, 0.04f, 2.45f), matRail);
+
         var shaker = new GameObject("CocktailShaker");
         shaker.transform.SetParent(bar.transform, false);
         shaker.transform.localPosition = new Vector3(0.5f, 0.955f, -0.55f);
@@ -360,6 +434,17 @@ public static class LF_BuildFinal
             m.renderQueue = 3000;
             EditorUtility.SetDirty(m);
         }
+    }
+
+    static void Cyl(Transform parent, string name, Vector3 localPos, float radiusBottom, float radiusTop, float height, Material mat)
+    {
+        var g = new GameObject(name);
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = localPos;
+        g.AddComponent<MeshFilter>();
+        g.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        var c = g.AddComponent<LF_CylinderMesh>();
+        c.segments = 20; c.radiusBottom = radiusBottom; c.radiusTop = radiusTop; c.height = height;
     }
 
     static void Box(Transform parent, string name, Vector3 localPos, Vector3 scale, Material mat)
