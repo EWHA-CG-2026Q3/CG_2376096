@@ -39,6 +39,12 @@ public static class LF_FinalCheck
         }
 
         RebuildMonitor();
+        RebuildKeyboard();
+        foreach (var n in new[] { "Guitar", "Bass" })
+        {
+            var g = GameObject.Find(n);
+            if (g != null) AddGuitarDetails(g, n == "Bass");
+        }
         MakeBloomZones();
 
         int renamed = 0, total = 0;
@@ -195,5 +201,243 @@ public static class LF_FinalCheck
         EditorUtility.SetDirty(b);
         EditorUtility.SetDirty(p);
         v.sharedProfile = p;
+    }
+
+    // ---------------- 무대 키보드(신시사이저) ----------------
+    // 61건반(흰 건반 36 + 검은 건반 25), 양옆 마감판, 피치/모듈레이션 휠,
+    // 뒤쪽 조작부(LCD 화면, 노브 8개, 버튼 10개), X자 스탠드, 서스테인 페달
+    public static GameObject BuildKeyboard(Transform parent, Vector3 pos)
+    {
+        var lit = Shader.Find("Universal Render Pipeline/Lit");
+        var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+        var body = Mat("LF_KeyboardBody", lit, new Color(0.04f, 0.04f, 0.05f), 0.45f, 0f);
+        var white = Mat("LF_KeyboardKeys", lit, new Color(0.92f, 0.91f, 0.88f), 0.55f, 0f);
+        var black = Mat("LF_KeyboardBlackKeys", lit, new Color(0.02f, 0.02f, 0.02f), 0.8f, 0f);
+        var metal = Mat("LF_KeyboardStand", lit, new Color(0.25f, 0.25f, 0.27f), 0.6f, 0.8f);
+        var knob = Mat("LF_KeyboardKnob", lit, new Color(0.75f, 0.75f, 0.78f), 0.7f, 0.9f);
+        var button = Mat("LF_KeyboardButton", lit, new Color(0.9f, 0.35f, 0.15f), 0.4f, 0f);
+        var screen = Mat("LF_KeyboardScreen", unlit, new Color(0.35f, 0.85f, 1f), 0f, 0f);
+
+        var kb = new GameObject("Keyboard");
+        kb.transform.SetParent(parent, false);
+        kb.transform.position = pos;
+
+        // 본체와 양옆 마감판
+        B(kb, "Chassis", new Vector3(0f, 0.79f, 0f), new Vector3(1.12f, 0.06f, 0.36f), body);
+        B(kb, "CheekL", new Vector3(-0.578f, 0.81f, 0f), new Vector3(0.035f, 0.1f, 0.36f), body);
+        B(kb, "CheekR", new Vector3(0.578f, 0.81f, 0f), new Vector3(0.035f, 0.1f, 0.36f), body);
+
+        // 건반: 흰 건반 36개, 옥타브마다 C D F G A 뒤에 검은 건반 (61건반)
+        float pitch = 0.0265f, x0 = -0.47f;
+        var keys = new GameObject("Keys"); keys.transform.SetParent(kb.transform, false);
+        for (int w = 0; w < 36; w++)
+        {
+            float x = x0 + pitch * (w + 0.5f);
+            B(keys, "W" + w, new Vector3(x, 0.831f, 0.095f), new Vector3(0.0245f, 0.022f, 0.15f), white);
+            int n = w % 7;   // 0=C 1=D 2=E 3=F 4=G 5=A 6=B
+            if (w < 35 && n != 2 && n != 6)
+                B(keys, "K" + w, new Vector3(x0 + pitch * (w + 1), 0.851f, 0.072f), new Vector3(0.014f, 0.018f, 0.09f), black);
+        }
+
+        // 피치/모듈레이션 휠
+        Cylinder(kb, "PitchWheel", new Vector3(-0.535f, 0.835f, 0.09f), new Vector3(0.05f, 0.006f, 0.05f), new Vector3(0f, 0f, 90f), body);
+        Cylinder(kb, "ModWheel", new Vector3(-0.505f, 0.835f, 0.09f), new Vector3(0.05f, 0.006f, 0.05f), new Vector3(0f, 0f, 90f), body);
+
+        // 뒤쪽 조작부: LCD, 노브, 버튼
+        B(kb, "ControlPanel", new Vector3(0f, 0.835f, -0.11f), new Vector3(1.06f, 0.025f, 0.11f), body);
+        B(kb, "Screen", new Vector3(0f, 0.849f, -0.11f), new Vector3(0.16f, 0.004f, 0.05f), screen);
+        for (int i = 0; i < 8; i++)
+            Cylinder(kb, "Knob" + i, new Vector3(-0.45f + i * 0.042f, 0.855f, -0.11f), new Vector3(0.024f, 0.008f, 0.024f), Vector3.zero, knob);
+        for (int i = 0; i < 10; i++)
+            B(kb, "Button" + i, new Vector3(0.14f + (i % 5) * 0.07f, 0.85f, i < 5 ? -0.13f : -0.09f), new Vector3(0.04f, 0.008f, 0.018f), i % 3 == 0 ? button : body);
+
+        // X자 스탠드: 앞뒤 두 겹의 엇갈린 다리, 바닥 받침, 위쪽 받침대, 가운데 조임 노브
+        var stand = new GameObject("XStand"); stand.transform.SetParent(kb.transform, false);
+        foreach (float z in new[] { -0.1f, 0.1f })
+        {
+            BR(stand, "ArmA", new Vector3(0f, 0.39f, z), new Vector3(1.06f, 0.03f, 0.03f), new Vector3(0f, 0f, 44f), metal);
+            BR(stand, "ArmB", new Vector3(0f, 0.39f, z), new Vector3(1.06f, 0.03f, 0.03f), new Vector3(0f, 0f, -44f), metal);
+        }
+        foreach (float x in new[] { -0.38f, 0.38f })
+        {
+            B(stand, "Foot", new Vector3(x, 0.015f, 0f), new Vector3(0.04f, 0.03f, 0.42f), body);
+            B(stand, "Support", new Vector3(x, 0.745f, 0f), new Vector3(0.03f, 0.03f, 0.38f), metal);
+        }
+        Cylinder(stand, "Pivot", new Vector3(0f, 0.39f, 0f), new Vector3(0.05f, 0.12f, 0.05f), new Vector3(90f, 0f, 0f), knob);
+
+        // 서스테인 페달 (연주자 쪽 바닥)
+        BR(kb, "SustainPedal", new Vector3(0.25f, 0.02f, 0.38f), new Vector3(0.08f, 0.03f, 0.2f), new Vector3(-6f, 0f, 0f), body);
+        return kb;
+    }
+
+    static void RebuildKeyboard()
+    {
+        var old = GameObject.Find("Keyboard");
+        Transform parent = old != null ? old.transform.parent : null;
+        Vector3 pos = old != null ? old.transform.position : new Vector3(3.6f, 0.6f, 4.8f);
+        Quaternion rot = old != null ? old.transform.rotation : Quaternion.identity;
+        if (old != null) Object.DestroyImmediate(old);
+        var kb = BuildKeyboard(parent, pos);
+        kb.transform.rotation = rot;
+        Debug.Log("[Final] 키보드를 61건반, 휠, 조작부, X자 스탠드로 다시 만들었습니다.");
+    }
+
+    static Material Mat(string name, Shader shader, Color c, float smooth, float metallic)
+    {
+        string path = "Assets/Final/Materials/" + name + ".mat";
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (m == null) { m = new Material(shader); AssetDatabase.CreateAsset(m, path); }
+        else m.shader = shader;
+        m.SetColor("_BaseColor", c);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metallic);
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static GameObject B(GameObject parent, string name, Vector3 lp, Vector3 scale, Material m)
+    {
+        return BR(parent, name, lp, scale, Vector3.zero, m);
+    }
+
+    static GameObject BR(GameObject parent, string name, Vector3 lp, Vector3 scale, Vector3 euler, Material m)
+    {
+        var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        g.name = name;
+        g.transform.SetParent(parent.transform, false);
+        g.transform.localPosition = lp;
+        g.transform.localRotation = Quaternion.Euler(euler);
+        g.transform.localScale = scale;
+        Object.DestroyImmediate(g.GetComponent<Collider>());
+        g.GetComponent<MeshRenderer>().sharedMaterial = m;
+        return g;
+    }
+
+    static void Cylinder(GameObject parent, string name, Vector3 lp, Vector3 scale, Vector3 euler, Material m)
+    {
+        var g = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        g.name = name;
+        g.transform.SetParent(parent.transform, false);
+        g.transform.localPosition = lp;
+        g.transform.localRotation = Quaternion.Euler(euler);
+        g.transform.localScale = scale;
+        Object.DestroyImmediate(g.GetComponent<Collider>());
+        g.GetComponent<MeshRenderer>().sharedMaterial = m;
+    }
+
+    // ---------------- 기타와 베이스 디테일 ----------------
+    // 지판, 프렛(12평균율 간격), 포지션 마크, 줄(기타 6, 베이스 4), 브리지, 픽업과 폴피스,
+    // 픽가드, 볼륨·톤 노브, 헤드의 줄감개, 기타 스탠드
+    public static void AddGuitarDetails(GameObject g, bool bass)
+    {
+        var old = g.transform.Find("Details");
+        if (old != null) Object.DestroyImmediate(old.gameObject);
+        var bodyMesh = g.GetComponentInChildren<LF_GuitarBodyMesh>();
+        var neckT = g.transform.Find("Neck");
+        if (bodyMesh == null || neckT == null) return;
+
+        var lit = Shader.Find("Universal Render Pipeline/Lit");
+        var metal = Mat("LF_GuitarMetal", lit, new Color(0.82f, 0.82f, 0.85f), 0.85f, 1f);
+        var dark = Mat("LF_GuitarPickup", lit, new Color(0.03f, 0.03f, 0.03f), 0.5f, 0f);
+        var board = Mat("LF_GuitarFingerboard", lit, new Color(0.13f, 0.07f, 0.04f), 0.35f, 0f);
+        var guard = bass ? Mat("LF_BassPickguard", lit, new Color(0.08f, 0.08f, 0.09f), 0.7f, 0f)
+                         : Mat("LF_GuitarPickguard", lit, new Color(0.93f, 0.92f, 0.88f), 0.7f, 0f);
+        var inlay = Mat("LF_GuitarInlay", lit, new Color(0.95f, 0.95f, 0.92f), 0.6f, 0f);
+
+        var d = new GameObject("Details");
+        d.transform.SetParent(g.transform, false);
+
+        float L = bodyMesh.length, neck = neckT.localScale.y;
+        float zf = -bodyMesh.thickness * 0.5f;                 // 몸통 앞면 (객석 쪽 -z)
+        float yc = L * 0.5f + 0.02f;                           // 몸통 가운데 높이
+        float yNut = L + neck - 0.03f;                         // 너트(목 꼭대기)
+        float yBridge = yc - 0.24f * L;
+        float neckFront = neckT.localPosition.z - neckT.localScale.z * 0.5f;
+        int strings = bass ? 4 : 6;
+
+        // 지판과 프렛: 너트에서 k번째 프렛까지의 거리 = 줄 길이 × (1 − 2^(−k/12))
+        float scale = yNut - yBridge;
+        float yNeckBottom = L - 0.01f;
+        B(d, "Fingerboard", new Vector3(0f, (yNut + yNeckBottom) * 0.5f, neckFront - 0.002f),
+          new Vector3(0.048f, yNut - yNeckBottom, 0.004f), board);
+        for (int k = 1; k <= 22; k++)
+        {
+            float y = yNut - scale * (1f - Mathf.Pow(2f, -k / 12f));
+            if (y < yNeckBottom) break;
+            B(d, "Fret" + k, new Vector3(0f, y, neckFront - 0.0045f), new Vector3(0.048f, 0.0018f, 0.002f), metal);
+            if (k == 3 || k == 5 || k == 7 || k == 9 || k == 12)
+            {
+                float yPrev = yNut - scale * (1f - Mathf.Pow(2f, -(k - 1) / 12f));
+                float ym = (y + yPrev) * 0.5f;
+                foreach (float x in k == 12 ? new[] { -0.012f, 0.012f } : new[] { 0f })
+                    Cylinder(d, "Inlay" + k, new Vector3(x, ym, neckFront - 0.0042f), new Vector3(0.007f, 0.0005f, 0.007f), new Vector3(90f, 0f, 0f), inlay);
+            }
+        }
+
+        // 브리지, 픽업, 픽가드, 노브
+        B(d, "Bridge", new Vector3(0f, yBridge, zf - 0.007f), new Vector3(bass ? 0.075f : 0.07f, 0.03f, 0.014f), metal);
+        BR(d, "Pickguard", new Vector3(0.035f, yc - 0.05f * L, zf - 0.0015f), new Vector3(0.11f, 0.26f * L, 0.002f), new Vector3(0f, 0f, -12f), guard);
+        float[] pickups = bass ? new[] { yc + 0.02f * L } : new[] { yc + 0.1f * L, yc - 0.08f * L };
+        int pi = 0;
+        foreach (float py in pickups)
+        {
+            B(d, "Pickup" + pi, new Vector3(0f, py, zf - 0.008f), new Vector3(bass ? 0.085f : 0.072f, 0.022f, 0.01f), dark);
+            for (int s = 0; s < strings; s++)
+            {
+                float sx = (s - (strings - 1) * 0.5f) * (bass ? 0.017f : 0.0105f);
+                Cylinder(d, "Pole" + pi + "_" + s, new Vector3(sx, py, zf - 0.0135f), new Vector3(0.004f, 0.001f, 0.004f), new Vector3(90f, 0f, 0f), metal);
+            }
+            pi++;
+        }
+        for (int k = 0; k < (bass ? 2 : 3); k++)
+            Cylinder(d, "Knob" + k, new Vector3(0.075f + 0.012f * k, yc - 0.22f * L + 0.035f * k, zf - 0.008f),
+                     new Vector3(0.022f, 0.008f, 0.022f), new Vector3(90f, 0f, 0f), dark);
+
+        // 줄: 브리지에서 너트까지, 너트 쪽은 간격이 좁아짐
+        for (int s = 0; s < strings; s++)
+        {
+            float t = s - (strings - 1) * 0.5f;
+            var a = new Vector3(t * (bass ? 0.017f : 0.0105f), yBridge + 0.012f, zf - 0.022f);
+            var b = new Vector3(t * (bass ? 0.009f : 0.0068f), yNut, neckFront - 0.008f);
+            Line(d, "String" + s, a, b, bass ? 0.0016f : 0.0010f, metal);
+        }
+
+        // 헤드의 줄감개: 기타 3+3, 베이스 2+2 (양옆으로 튀어나옴)
+        var head = g.transform.Find("Headstock");
+        if (head != null)
+        {
+            float hy = head.localPosition.y, hw = head.localScale.x * 0.5f, hz = head.localPosition.z;
+            int per = strings / 2;
+            for (int k = 0; k < per; k++)
+            {
+                float y = hy - 0.05f + k * (0.1f / Mathf.Max(1, per - 1));
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Cylinder(d, "Peg", new Vector3(side * (hw + 0.012f), y, hz), new Vector3(0.008f, 0.012f, 0.008f), new Vector3(0f, 0f, 90f), metal);
+                    B(d, "PegKey", new Vector3(side * (hw + 0.03f), y, hz), new Vector3(0.012f, 0.018f, 0.006f), metal);
+                }
+            }
+        }
+
+        // 기타 스탠드: 뒤쪽 기둥, 목을 받치는 요크, 몸통을 받치는 받침, 바닥 다리
+        float zb = bodyMesh.thickness * 0.5f + 0.06f;
+        B(d, "StandPost", new Vector3(0f, (L + 0.15f) * 0.5f, zb), new Vector3(0.02f, L + 0.15f, 0.02f), dark);
+        B(d, "StandYoke", new Vector3(0f, L + 0.15f, zb * 0.5f), new Vector3(0.07f, 0.02f, zb), dark);
+        B(d, "StandCradle", new Vector3(0f, 0.035f, zf - 0.02f), new Vector3(0.22f, 0.025f, 0.04f), dark);
+        BR(d, "StandArm", new Vector3(0f, 0.03f, (zf - 0.02f + zb) * 0.5f), new Vector3(0.02f, 0.02f, zb - zf + 0.02f), Vector3.zero, dark);
+        foreach (float sx in new[] { -0.12f, 0.12f })
+            BR(d, "StandLeg", new Vector3(sx * 0.5f, 0.012f, zb + 0.05f), new Vector3(0.02f, 0.02f, 0.2f), new Vector3(0f, sx > 0 ? 30f : -30f, 0f), dark);
+    }
+
+    static void Line(GameObject parent, string name, Vector3 a, Vector3 b, float w, Material m)
+    {
+        var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        g.name = name;
+        g.transform.SetParent(parent.transform, false);
+        g.transform.localPosition = (a + b) * 0.5f;
+        g.transform.localRotation = Quaternion.LookRotation(b - a, Vector3.back);
+        g.transform.localScale = new Vector3(w, w, (b - a).magnitude);
+        Object.DestroyImmediate(g.GetComponent<Collider>());
+        g.GetComponent<MeshRenderer>().sharedMaterial = m;
     }
 }

@@ -203,15 +203,8 @@ public static class LF_BuildFinal
 
         var matKeyBody = MakeMat("Materials/LF_KeyboardBody.mat", lit);
         matKeyBody.SetColor("_BaseColor", new Color(0.04f, 0.04f, 0.05f, 1f));
-        var matKeyWhite = MakeMat("Materials/LF_KeyboardKeys.mat", lit);
-        matKeyWhite.SetColor("_BaseColor", new Color(0.9f, 0.9f, 0.88f, 1f));
-        var kb = new GameObject("Keyboard");
-        kb.transform.SetParent(root, false);
-        kb.transform.position = new Vector3(3.6f, 0.6f, 4.8f);     // 객석에서 볼 때 무대 오른쪽 앞
-        Box(kb.transform, "Body", new Vector3(0f, 0.78f, 0f), new Vector3(1.1f, 0.07f, 0.34f), matKeyBody);
-        Box(kb.transform, "Keys", new Vector3(0f, 0.825f, -0.07f), new Vector3(1.0f, 0.02f, 0.2f), matKeyWhite);
-        Box(kb.transform, "LegL", new Vector3(-0.45f, 0.37f, 0f), new Vector3(0.05f, 0.74f, 0.05f), matKeyBody);
-        Box(kb.transform, "LegR", new Vector3(0.45f, 0.37f, 0f), new Vector3(0.05f, 0.74f, 0.05f), matKeyBody);
+        // 키보드: 61건반, 휠, 조작부, X자 스탠드 (LF_FinalCheck.BuildKeyboard)
+        LF_FinalCheck.BuildKeyboard(root, new Vector3(3.6f, 0.6f, 4.8f));     // 객석에서 볼 때 무대 오른쪽 앞
 
         // 엔지니어석(FOH): 객석 뒤쪽 오른쪽에서 무대를 바라보는 믹싱 데스크
         var matFohTable = MakeMat("Materials/LF_FohTable.mat", lit);
@@ -475,6 +468,7 @@ public static class LF_BuildFinal
 
         Box(g.transform, "Neck", new Vector3(0f, length + 0.02f + neckLength * 0.5f - 0.05f, 0.01f), new Vector3(0.05f, neckLength, 0.035f), neck);
         Box(g.transform, "Headstock", new Vector3(0f, length + 0.02f + neckLength - 0.02f, 0.01f), new Vector3(0.075f, 0.16f, 0.03f), neck);
+        LF_FinalCheck.AddGuitarDetails(g, name == "Bass");   // 지판, 프렛, 줄, 픽업, 줄감개, 스탠드
     }
 
     // ---------------------------------------------------------------- helpers
