@@ -9,7 +9,7 @@ using UnityEngine;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class LF_CurtainSurface : MonoBehaviour
 {
-    [Range(1, 6)] public int patches = 3;          // 가로로 이어 붙이는 패치 수
+    [Range(1, 16)] public int patches = 3;         // 가로로 이어 붙이는 패치 수
     [Range(4, 40)] public int uSteps = 16;         // 패치 하나의 가로 분할 수
     [Range(4, 40)] public int vSteps = 20;         // 세로 분할 수
     public float width = 8.8f;
@@ -48,8 +48,15 @@ public class LF_CurtainSurface : MonoBehaviour
         float side = (column % 2 == 0) ? 1f : -1f;                       // 번갈아 앞/뒤
         float hang = Mathf.Lerp(1f, 0.25f, row / 3f);                      // 위로 갈수록 레일에 고정되어 주름이 작아짐
         float wave = 1f + waveAmount * Mathf.Sin(time * waveSpeed + column * 1.3f + row * 0.7f);
-        float z = side * foldDepth * hang * wave;
+        float vary = 0.75f + 0.5f * Hash(column);                         // 주름마다 깊이를 조금씩 다르게 (손으로 친 커튼처럼)
+        float z = side * foldDepth * hang * wave * vary;
         return new Vector3(x, y, z);
+    }
+
+    static float Hash(int n)   // 0~1 사이의 고정된 난수 (같은 열은 늘 같은 값)
+    {
+        float h = Mathf.Sin(n * 12.9898f) * 43758.5453f;
+        return h - Mathf.Floor(h);
     }
 
     void Build()
@@ -66,14 +73,17 @@ public class LF_CurtainSurface : MonoBehaviour
         int totalColumns = patches * 3 + 1;
         var cp = new Vector3[4, 4];
 
+        // 패치를 이어 붙일 때 경계 열을 한 번만 만들어 하나의 격자로 잇는다.
+        // (경계 정점을 공유해야 RecalculateNormals가 양쪽 삼각형을 함께 써서 경계에 각진 선이 생기지 않음)
+        int stride = vSteps + 1;
+        int columns = 0;
         for (int p = 0; p < patches; p++)
         {
             for (int r = 0; r < 4; r++)
                 for (int c = 0; c < 4; c++)
                     cp[r, c] = ControlPoint(r, p * 3 + c, totalColumns, time);
 
-            int start = verts.Count;
-            for (int iu = 0; iu <= uSteps; iu++)
+            for (int iu = (p == 0 ? 0 : 1); iu <= uSteps; iu++)
             {
                 float u = (float)iu / uSteps;
                 for (int iv = 0; iv <= vSteps; iv++)
@@ -86,20 +96,20 @@ public class LF_CurtainSurface : MonoBehaviour
                     verts.Add(pos);
                     uvs.Add(new Vector2((p + u) / patches * 4f, v));
                 }
+                columns++;
             }
-            int stride = vSteps + 1;
-            for (int iu = 0; iu < uSteps; iu++)
+        }
+        for (int col = 0; col < columns - 1; col++)
+        {
+            for (int iv = 0; iv < vSteps; iv++)
             {
-                for (int iv = 0; iv < vSteps; iv++)
-                {
-                    int a = start + iu * stride + iv;      // (u, v)
-                    int b = a + 1;                         // (u, v+1)
-                    int c2 = a + stride;                   // (u+1, v)
-                    int d = c2 + 1;                        // (u+1, v+1)
-                    // -z 쪽(객석)에서 볼 때 시계 방향이 앞면
-                    tris.Add(a); tris.Add(b); tris.Add(c2);
-                    tris.Add(c2); tris.Add(b); tris.Add(d);
-                }
+                int a = col * stride + iv;      // (u, v)
+                int b = a + 1;                  // (u, v+1)
+                int c2 = a + stride;            // (u+1, v)
+                int d = c2 + 1;                 // (u+1, v+1)
+                // -z 쪽(객석)에서 볼 때 시계 방향이 앞면
+                tris.Add(a); tris.Add(b); tris.Add(c2);
+                tris.Add(c2); tris.Add(b); tris.Add(d);
             }
         }
 

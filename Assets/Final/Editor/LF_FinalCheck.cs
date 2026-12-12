@@ -22,7 +22,7 @@ public static class LF_FinalCheck
         { "[기말] ⑤ 조명: 무대 Blinn-Phong",           "[기말] ⑤ 조명 1: 무대 Blinn-Phong" },
         { "[기말] ⑤ 조명: 빛줄기 페이드",              "[기말] ⑤ 조명 2: 빛줄기 페이드" },
         { "[기말] ⑥ 카메라 경로: 투어 카메라",         "[기말] ⑥ 카메라 경로: 투어 카메라" },
-        { "[기말] ⑥ 곡면 메시: 무대 커튼",             "[기말] ⑥ 곡면 메시: 무대 커튼" },
+        { "[기말] ⑥ 곡면 메시: 무대 커튼",             "[기말] ⑥ 곡면 메시: 대기실 출입구 커튼" },
         { "[기말] 심화 데칼: 바닥 로고",               "[기말] 심화: 데칼: 바닥 로고" },
         { "[기말] 심화 포스트프로세싱: 비네트, 색 보정", "[기말] 심화: 포스트프로세싱: 비네트, 색 보정" },
         { "[기말] 심화 반사: 바 카운터 상판",          "[기말] 심화: 반사: 바 카운터 상판" },
@@ -47,6 +47,7 @@ public static class LF_FinalCheck
         }
         MakeBloomZones();
         MakeWallArt();
+        BuildBackstageDoor();
 
         int renamed = 0, total = 0;
         foreach (var fl in Object.FindObjectsByType<FinalLabel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -522,4 +523,89 @@ public static class LF_FinalCheck
         r.shadowCastingMode = ShadowCastingMode.Off;
     }
 
+    // ---------------- ⑥ 곡면 메시: 대기실 출입구 커튼 ----------------
+    // 무대 오른쪽 옆 뒷벽에 대기실로 들어가는 출입구를 두고, 문 대신 검은 천 커튼(베지어 패치 곡면)을 친다.
+    // 대기실 안은 만들지 않고, 문틀 안쪽은 검은 판으로 막아 어두운 통로처럼 보이게 함.
+    static void BuildBackstageDoor()
+    {
+        var oldStage = GameObject.Find("Curtain");               // 예전 무대 뒤 커튼은 뺌
+        if (oldStage != null) Object.DestroyImmediate(oldStage);
+        var old = GameObject.Find("BackstageDoor");
+        if (old != null) Object.DestroyImmediate(old);
+
+        var lit = Shader.Find("Universal Render Pipeline/Lit");
+        var unlit = Shader.Find("Universal Render Pipeline/Unlit");
+        var frameMat = Mat("LF_DoorFrame", lit, new Color(0.08f, 0.08f, 0.09f), 0.35f, 0f);
+        var voidMat = Mat("LF_DoorVoid", unlit, new Color(0.01f, 0.01f, 0.012f), 0f, 0f);
+        var railMat = Mat("LF_DoorRail", lit, new Color(0.6f, 0.6f, 0.62f), 0.7f, 1f);
+        var cloth = Mat("LF_BackstageCurtain", lit, new Color(0.24f, 0.22f, 0.26f), 0.35f, 0f);   // 빛을 받으면 주름이 보이는 짙은 회흑색
+        cloth.SetFloat("_Cull", 0f);                              // 천의 앞뒤 모두 보이게
+        var sign = Mat("LF_Sign_Backstage", lit, Color.white, 0.3f, 0f);
+        var signTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Final/Textures/LF_Sign_Backstage.png");
+        sign.SetTexture("_BaseMap", signTex);
+        sign.SetTexture("_EmissionMap", signTex);
+        sign.SetColor("_EmissionColor", new Color(0.6f, 0.6f, 0.6f));
+        sign.EnableKeyword("_EMISSION");
+        sign.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        EditorUtility.SetDirty(sign);
+
+        var door = new GameObject("BackstageDoor");
+        var root = GameObject.Find("Final_Additions");
+        if (root != null) door.transform.SetParent(root.transform, false);
+        door.transform.position = new Vector3(5.35f, 0f, 7.7f);   // 뒷벽 안쪽 면(z=7.7), 무대(x≤4.5) 바로 오른쪽
+
+        const float w = 1.0f, h = 2.15f;
+        B(door, "JambL", new Vector3(-w * 0.5f - 0.04f, h * 0.5f, -0.06f), new Vector3(0.08f, h, 0.12f), frameMat);
+        B(door, "JambR", new Vector3(w * 0.5f + 0.04f, h * 0.5f, -0.06f), new Vector3(0.08f, h, 0.12f), frameMat);
+        B(door, "Header", new Vector3(0f, h + 0.05f, -0.06f), new Vector3(w + 0.16f, 0.1f, 0.12f), frameMat);
+        B(door, "Threshold", new Vector3(0f, 0.01f, -0.06f), new Vector3(w + 0.16f, 0.02f, 0.12f), frameMat);
+        B(door, "DarkPassage", new Vector3(0f, h * 0.5f, -0.005f), new Vector3(w, h, 0.01f), voidMat);
+        Cylinder(door, "Rail", new Vector3(0f, h - 0.03f, -0.1f), new Vector3(0.025f, w * 0.5f + 0.04f, 0.025f), new Vector3(0f, 0f, 90f), railMat);
+
+        var c = new GameObject("BackstageCurtain");
+        c.transform.SetParent(door.transform, false);
+        c.transform.localPosition = new Vector3(0f, 0.02f, -0.1f);
+        c.AddComponent<MeshFilter>();
+        var mr = c.AddComponent<MeshRenderer>();
+        mr.sharedMaterial = cloth;
+        var cs = c.AddComponent<LF_CurtainSurface>();
+        cs.patches = 12; cs.uSteps = 6; cs.vSteps = 24;   // 패치 12개 = 제어점 37열 → 약 18cm 간격의 촘촘한 세로 주름
+        cs.width = w; cs.height = h - 0.06f;
+        cs.foldDepth = 0.05f;          // 주름 깊이 (아래로 갈수록 깊고, 레일 쪽은 모여 얕아짐)
+        cs.waveAmount = 0f; cs.animate = false;   // 움직이지 않는 일반 커튼
+        var fl = c.AddComponent<FinalLabel>();
+        var so = new SerializedObject(fl);
+        so.FindProperty("label").stringValue = "[기말] ⑥ 곡면 메시: 대기실 출입구 커튼";
+        so.ApplyModifiedProperties();
+
+        if (signTex != null)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            q.name = "Sign_Backstage";
+            q.transform.SetParent(door.transform, false);
+            q.transform.localPosition = new Vector3(0f, h + 0.3f, -0.02f);
+            q.transform.localScale = new Vector3(0.8f, 0.2f, 1f);
+            Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.GetComponent<MeshRenderer>().sharedMaterial = sign;
+        }
+        // 문 위 벽등: 작은 갓과 전구, 커튼을 위에서 비스듬히 비추는 따뜻한 스포트라이트
+        var shade = Mat("LF_DoorLampShade", lit, new Color(0.1f, 0.1f, 0.11f), 0.5f, 0.6f);
+        var bulb = Mat("LF_DoorLampBulb", unlit, new Color(0.7f, 0.55f, 0.4f), 0f, 0f);   // Bloom이 크게 번지지 않을 밝기
+        BR(door, "LampArm", new Vector3(0f, h + 0.55f, -0.08f), new Vector3(0.03f, 0.03f, 0.16f), Vector3.zero, shade);
+        Cylinder(door, "LampShade", new Vector3(0f, h + 0.5f, -0.17f), new Vector3(0.12f, 0.05f, 0.12f), Vector3.zero, shade);
+        Cylinder(door, "LampBulb", new Vector3(0f, h + 0.44f, -0.17f), new Vector3(0.06f, 0.015f, 0.06f), Vector3.zero, bulb);
+        var lampGo = new GameObject("DoorLamp");
+        lampGo.transform.SetParent(door.transform, false);
+        lampGo.transform.localPosition = new Vector3(0f, h + 0.4f, -0.9f);   // 커튼에서 떨어뜨려 넓게 고르게 비춤
+        lampGo.transform.rotation = Quaternion.LookRotation((door.transform.position + new Vector3(0f, 0.9f, -0.1f)) - lampGo.transform.position);
+        var lamp = lampGo.AddComponent<Light>();
+        lamp.type = LightType.Spot;
+        lamp.color = new Color(1f, 0.78f, 0.55f);
+        lamp.intensity = 5f;
+        lamp.range = 5f;
+        lamp.spotAngle = 95f;
+        lamp.innerSpotAngle = 70f;
+        lamp.shadows = LightShadows.Soft;
+        Debug.Log("[Final] 무대 옆 대기실 출입구와 검은 천 커튼을 만들었습니다.");
+    }
 }
