@@ -48,6 +48,7 @@ public static class LF_FinalCheck
         MakeBloomZones();
         MakeWallArt();
         BuildBackstageDoor();
+        RebuildTourPath();
 
         int renamed = 0, total = 0;
         foreach (var fl in Object.FindObjectsByType<FinalLabel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -607,5 +608,56 @@ public static class LF_FinalCheck
         lamp.innerSpotAngle = 70f;
         lamp.shadows = LightShadows.Soft;
         Debug.Log("[Final] 무대 옆 대기실 출입구와 검은 천 커튼을 만들었습니다.");
+    }
+
+    // ---------------- ⑥ 카메라 경로: 요구 항목을 차례로 보여 주는 투어 ----------------
+    // 입구 → 바(코드 메시 아치, 반사 상판, 반복문 메시 그릇, 타임테이블) → 미러볼 → 바닥 로고 데칼
+    // → 무대 왼쪽(ProBuilder 모니터, 빛줄기) → 무대 가운데(Blinn-Phong 드럼, 무빙헤드) → 키보드 → 대기실 커튼 → 전체 모습
+    static void RebuildTourPath()
+    {
+        var camGo = GameObject.Find("Tour_Camera");
+        if (camGo == null) { Debug.LogWarning("[Final] Tour_Camera가 없습니다."); return; }
+        var sc = camGo.GetComponent<LF_SplineCamera>();
+        Transform parent = camGo.transform.parent;
+
+        foreach (var n in new[] { "Tour_Path", "Tour_LookPoints" })
+        {
+            var o = GameObject.Find(n);
+            if (o != null) Object.DestroyImmediate(o);
+        }
+
+        // (카메라 위치, 바라볼 곳)
+        Vector3[,] shots =
+        {
+            { new Vector3( 0.6f, 1.7f, -6.6f), new Vector3(-4.2f, 1.3f, -6.3f) },   // 입구에서 바 쪽
+            { new Vector3(-2.4f, 1.5f, -4.0f), new Vector3(-4.0f, 1.0f, -6.0f) },   // 바 앞: 아치, 반사 상판, 그릇
+            { new Vector3(-3.6f, 1.7f, -3.2f), new Vector3(-6.1f, 1.8f, -4.4f) },   // 바 옆 벽 타임테이블과 포스터
+            { new Vector3(-1.0f, 1.8f, -1.4f), new Vector3( 0.0f, 3.3f,  0.8f) },   // 올려다본 미러볼
+            { new Vector3( 0.0f, 2.7f, -0.6f), new Vector3( 0.0f, 0.1f,  1.9f) },   // 내려다본 바닥 로고 데칼
+            { new Vector3(-1.6f, 1.6f,  2.7f), new Vector3(-3.0f, 1.2f,  4.6f) },   // 무대 왼쪽: 모니터와 빛줄기
+            { new Vector3( 0.0f, 1.7f,  3.0f), new Vector3( 0.0f, 1.8f,  6.0f) },   // 무대 가운데: 드럼, 무빙헤드
+            { new Vector3( 2.4f, 1.6f,  3.2f), new Vector3( 3.6f, 1.1f,  4.9f) },   // 키보드
+            { new Vector3( 5.0f, 1.6f,  4.3f), new Vector3( 5.35f, 1.1f, 7.6f) },   // 대기실 출입구 커튼
+            { new Vector3( 0.0f, 2.3f, -2.6f), new Vector3( 0.0f, 1.4f,  5.6f) },   // 물러나 공연장 전체
+        };
+        int count = shots.GetLength(0);
+        var pathRoot = new GameObject("Tour_Path");
+        var lookRoot = new GameObject("Tour_LookPoints");
+        if (parent != null) { pathRoot.transform.SetParent(parent, false); lookRoot.transform.SetParent(parent, false); }
+        var pts = new Transform[count];
+        var looks = new Transform[count];
+        for (int i = 0; i < count; i++)
+        {
+            var p = new GameObject("P" + i); p.transform.SetParent(pathRoot.transform, false); p.transform.position = shots[i, 0]; pts[i] = p.transform;
+            var l = new GameObject("L" + i); l.transform.SetParent(lookRoot.transform, false); l.transform.position = shots[i, 1]; looks[i] = l.transform;
+        }
+        sc.controlPoints = pts;
+        sc.lookPoints = looks;
+        sc.loop = false;
+        sc.duration = 50f;            // 구간마다 약 5.5초
+        camGo.transform.position = shots[0, 0];
+        camGo.transform.rotation = Quaternion.LookRotation(shots[0, 1] - shots[0, 0]);
+        EditorUtility.SetDirty(sc);
+        Debug.Log("[Final] 투어 카메라 경로를 요구 항목 순서로 다시 놓았습니다 (제어점 10개, 50초).");
     }
 }
