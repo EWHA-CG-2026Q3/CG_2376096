@@ -514,31 +514,8 @@ public static class LF_BuildFinal
 
     static GameObject MakeWedge(Transform parent, Material mat)
     {
-        // 기본 도형(큐브)에서 정점 이동 + 면 밀어내기로 바닥 모니터 모양을 만든다
-        var pb = ShapeGenerator.GenerateCube(PivotLocation.Center, new Vector3(0.9f, 0.55f, 0.6f));
-        pb.name = "StageMonitor_PB";
-        pb.transform.SetParent(parent, false);
-        pb.transform.position = new Vector3(-3.1f, 0.6f + 0.275f, 4.55f);
-
-        // 객석 쪽(-z) 윗 정점 4개 중 2개를 내려 앞쪽이 낮은 쐐기 모양으로
-        float top = pb.positions.Max(p => p.y);
-        float front = pb.positions.Min(p => p.z);
-        var frontTop = new List<int>();
-        for (int i = 0; i < pb.positions.Count; i++)
-        {
-            var p = pb.positions[i];
-            if (p.y > top - 0.001f && p.z < front + 0.001f) frontTop.Add(i);
-        }
-        pb.TranslateVertices(frontTop, new Vector3(0f, -0.32f, 0f));
-
-        // 기울어진 윗면(스피커 면)을 안쪽으로 살짝 밀어 넣는다
-        var slope = pb.faces.OrderByDescending(f => Math.Normal(pb, f).y).First();
-        pb.Extrude(new[] { slope }, ExtrudeMethod.FaceNormal, -0.04f);
-
-        pb.GetComponent<MeshRenderer>().sharedMaterial = mat;
-        pb.ToMesh();
-        pb.Refresh();
-        return pb.gameObject;
+        // 정점 이동 + Extrude 4번 (자세한 단계는 LF_FinalCheck.BuildMonitor)
+        return LF_FinalCheck.BuildMonitor(parent, mat, new Vector3(-3.1f, 0.6f + 0.275f + 0.04f, 4.55f));
     }
 
     static Material ReplaceMaterial(string oldName, string newRel, string shaderName, bool useBaseMap)
