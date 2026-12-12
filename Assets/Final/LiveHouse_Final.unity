@@ -11207,7 +11207,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce9b751fb846d4100816fc25755f2651, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FinalLabel
-  label: "[\uAE30\uB9D0] \uC2EC\uD654 \uD3EC\uC2A4\uD2B8\uD504\uB85C\uC138\uC2F1:
+  label: "[\uAE30\uB9D0] \uC2EC\uD654: \uD3EC\uC2A4\uD2B8\uD504\uB85C\uC138\uC2F1:
     \uBE44\uB124\uD2B8, \uC0C9 \uBCF4\uC815"
   offset: {x: 0, y: 0.3, z: 0}
 --- !u!1 &12171196
@@ -11475,7 +11475,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce9b751fb846d4100816fc25755f2651, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FinalLabel
-  label: "[\uAE30\uB9D0] \u2464 \uC870\uBA85: \uBB34\uB300 Blinn-Phong"
+  label: "[\uAE30\uB9D0] \u2464 \uC870\uBA85 1: \uBB34\uB300 Blinn-Phong"
   offset: {x: 0, y: 1.2, z: 0}
 --- !u!1 &65035265
 GameObject:
@@ -12270,8 +12270,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce9b751fb846d4100816fc25755f2651, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FinalLabel
-  label: "[\uC911\uAC04] \uCD94\uAC00 \uC694\uC18C(\u2463 \uBCC0\uD658 \uD558\uB098
-    \uB354): \uBBF8\uB7EC\uBCFC"
+  label: "[\uC911\uAC04] \uCD94\uAC00 \uC694\uC18C: \uBBF8\uB7EC\uBCFC"
   offset: {x: 0, y: 0.6, z: 0}
 --- !u!1 &232940331
 GameObject:
@@ -14796,7 +14795,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce9b751fb846d4100816fc25755f2651, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FinalLabel
-  label: "[\uAE30\uB9D0] \u2464 \uC870\uBA85: \uBE5B\uC904\uAE30 \uD398\uC774\uB4DC"
+  label: "[\uAE30\uB9D0] \u2464 \uC870\uBA85 2: \uBE5B\uC904\uAE30 \uD398\uC774\uB4DC"
   offset: {x: 0, y: 0.2, z: 0}
 --- !u!1 &606824509
 GameObject:
@@ -23737,7 +23736,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce9b751fb846d4100816fc25755f2651, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FinalLabel
-  label: "[\uAE30\uB9D0] \uC2EC\uD654 \uB370\uCE7C: \uBC14\uB2E5 \uB85C\uACE0"
+  label: "[\uAE30\uB9D0] \uC2EC\uD654: \uB370\uCE7C: \uBC14\uB2E5 \uB85C\uACE0"
   offset: {x: 0, y: -1.2, z: 0}
 --- !u!114 &1379644425
 MonoBehaviour:
@@ -25719,7 +25718,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce9b751fb846d4100816fc25755f2651, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FinalLabel
-  label: "[\uAE30\uB9D0] \uC2EC\uD654 \uBC18\uC0AC: \uBC14 \uCE74\uC6B4\uD130 \uC0C1\uD310"
+  label: "[\uAE30\uB9D0] \uC2EC\uD654: \uBC18\uC0AC: \uBC14 \uCE74\uC6B4\uD130 \uC0C1\uD310"
   offset: {x: 0, y: 0.6, z: 0}
 --- !u!23 &1827513710
 MeshRenderer:
