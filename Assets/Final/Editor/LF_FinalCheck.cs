@@ -46,6 +46,7 @@ public static class LF_FinalCheck
             if (g != null) AddGuitarDetails(g, n == "Bass");
         }
         MakeBloomZones();
+        MakeWallArt();
 
         int renamed = 0, total = 0;
         foreach (var fl in Object.FindObjectsByType<FinalLabel>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -440,4 +441,85 @@ public static class LF_FinalCheck
         Object.DestroyImmediate(g.GetComponent<Collider>());
         g.GetComponent<MeshRenderer>().sharedMaterial = m;
     }
+
+    // ---------------- 벽 포스터 ----------------
+    // 좋아하는 아티스트의 실제 공연 포스터(외부 이미지, Assets/ThirdParty/Posters)를 양쪽 벽에 2줄로 일정한 간격으로 붙임
+    // 바 옆에는 직접 만든 오늘의 타임테이블(설, 리도어, 하현상)
+    const string ArtDir = "Assets/ThirdParty/Posters/";
+    static readonly string[] PosterFiles =
+    {
+        "Poster_HaHyunSang_NavyHorizon", "Poster_Redoor_Nocturne", "Poster_SURL_Xyrup", "Poster_HaHyunSang_FunnyFamily",
+        "Poster_CountdownFantasy", "Poster_SURL_Concert", "Poster_HaHyunSang_NewBoat"
+    };
+
+    static void MakeWallArt()
+    {
+        AssetDatabase.Refresh();
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/ThirdParty/Posters" }))
+        {
+            var ti = AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid)) as TextureImporter;
+            if (ti == null || ti.wrapMode == TextureWrapMode.Clamp) continue;
+            ti.wrapMode = TextureWrapMode.Clamp;
+            ti.SaveAndReimport();
+        }
+
+        var old = GameObject.Find("WallArt");
+        if (old != null) Object.DestroyImmediate(old);
+        var art = new GameObject("WallArt");
+        var root = GameObject.Find("Final_Additions");
+        if (root != null) art.transform.SetParent(root.transform, false);
+
+        int count = 0, pi = 0;
+        var table = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Final/Textures/LF_Poster_Tonight_Timetable.png");
+        PosterTex(art, table, "Poster_Tonight_Timetable", new Vector3(-6.09f, 1.7f, -4.7f), -90f, 0.8f); count++;
+
+        // 양쪽 벽: 2줄, 0.8m 간격, 기울이지 않음
+        float[] rows = { 1.3f, 2.4f };
+        foreach (float side in new[] { -1f, 1f })
+        {
+            float x = side * 6.09f, yaw = side < 0 ? -90f : 90f;
+            for (float z = side < 0 ? -3.8f : -4.6f; z <= 2.9f; z += 0.8f)
+                foreach (float y in rows)
+                {
+                    string n = PosterFiles[pi++ % PosterFiles.Length];
+                    PosterTex(art, AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + n + ".png"), n, new Vector3(x, y, z), yaw, 0.6f);
+                    count++;
+                }
+        }
+        // 객석 뒤 벽(+z를 봄): 가운데에서 오른쪽으로 4열 2줄
+        for (int k = 0; k < 4; k++)
+            foreach (float y in rows)
+            {
+                string n = PosterFiles[pi++ % PosterFiles.Length];
+                PosterTex(art, AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + n + ".png"), n, new Vector3(-0.6f + k * 0.8f, y, -7.19f), 180f, 0.6f);
+                count++;
+            }
+        Debug.Log($"[Final] 벽 포스터 {count}장을 붙였습니다.");
+    }
+
+    static void PosterTex(GameObject parent, Texture2D t, string name, Vector3 pos, float yaw, float width)
+    {
+        if (t == null) { Debug.LogWarning("[Final] 포스터 이미지를 찾지 못했습니다: " + name); return; }
+        var lit = Shader.Find("Universal Render Pipeline/Lit");
+        var m = Mat("LF_" + name, lit, Color.white, 0.25f, 0f);
+        m.SetTexture("_BaseMap", t);
+        // 어두운 공연장에서도 보이도록 은은하게 스스로 빛남 (Bloom Threshold보다 낮게)
+        m.SetTexture("_EmissionMap", t);
+        m.SetColor("_EmissionColor", new Color(0.35f, 0.35f, 0.35f));
+        m.EnableKeyword("_EMISSION");
+        m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        EditorUtility.SetDirty(m);
+
+        var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+        q.name = name;
+        q.transform.SetParent(parent.transform, false);
+        q.transform.position = pos;
+        q.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+        q.transform.localScale = new Vector3(width, width * t.height / t.width, 1f);
+        Object.DestroyImmediate(q.GetComponent<Collider>());
+        var r = q.GetComponent<MeshRenderer>();
+        r.sharedMaterial = m;
+        r.shadowCastingMode = ShadowCastingMode.Off;
+    }
+
 }
