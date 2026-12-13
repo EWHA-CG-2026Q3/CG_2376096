@@ -473,17 +473,18 @@ public static class LF_FinalCheck
 
         int count = 0, pi = 0;
         var table = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Final/Textures/LF_Poster_Tonight_Timetable.png");
-        PosterTex(art, table, "Poster_Tonight_Timetable", new Vector3(-6.09f, 1.7f, -4.7f), -90f, 0.8f); count++;
+        PosterTex(art, table, "Poster_Tonight_Timetable", new Vector3(-6.08f, 1.7f, -4.7f), -90f, 0.8f); count++;
 
         // 양쪽 벽: 2줄, 0.8m 간격, 기울이지 않음
-        float[] rows = { 1.3f, 2.4f };
+        float[] rows = { 1.25f, 2.4f };   // 세로로 긴 포스터(높이 약 0.85m)도 위아래가 겹치지 않는 간격
         foreach (float side in new[] { -1f, 1f })
         {
-            float x = side * 6.09f, yaw = side < 0 ? -90f : 90f;
+            float yaw = side < 0 ? -90f : 90f;
             for (float z = side < 0 ? -3.8f : -4.6f; z <= 2.9f; z += 0.8f)
                 foreach (float y in rows)
                 {
                     string n = PosterFiles[pi++ % PosterFiles.Length];
+                    float x = side * (y > 2f ? 6.075f : 6.08f);   // 벽(6.1)에서 2cm 띄우고, 위아래 줄은 깊이를 달리 함
                     PosterTex(art, AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + n + ".png"), n, new Vector3(x, y, z), yaw, 0.6f);
                     count++;
                 }
@@ -493,7 +494,7 @@ public static class LF_FinalCheck
             foreach (float y in rows)
             {
                 string n = PosterFiles[pi++ % PosterFiles.Length];
-                PosterTex(art, AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + n + ".png"), n, new Vector3(-0.6f + k * 0.8f, y, -7.19f), 180f, 0.6f);
+                PosterTex(art, AssetDatabase.LoadAssetAtPath<Texture2D>(ArtDir + n + ".png"), n, new Vector3(-0.6f + k * 0.8f, y, y > 2f ? -7.175f : -7.18f), 180f, 0.6f);
                 count++;
             }
         Debug.Log($"[Final] 벽 포스터 {count}장을 붙였습니다.");
@@ -517,7 +518,11 @@ public static class LF_FinalCheck
         q.transform.SetParent(parent.transform, false);
         q.transform.position = pos;
         q.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-        q.transform.localScale = new Vector3(width, width * t.height / t.width, 1f);
+        // Unity는 이미지를 2의 거듭제곱 크기로 바꿔 불러오므로(예: 700×990 → 512×1024) 원본 크기로 비율을 계산함
+        float aspect = (float)t.height / t.width;
+        var ti = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(t)) as TextureImporter;
+        if (ti != null) { ti.GetSourceTextureWidthAndHeight(out int sw, out int sh); if (sw > 0) aspect = (float)sh / sw; }
+        q.transform.localScale = new Vector3(width, width * aspect, 1f);
         Object.DestroyImmediate(q.GetComponent<Collider>());
         var r = q.GetComponent<MeshRenderer>();
         r.sharedMaterial = m;
