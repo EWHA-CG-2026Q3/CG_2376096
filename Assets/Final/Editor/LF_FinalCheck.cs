@@ -69,22 +69,39 @@ public static class LF_FinalCheck
         }
         Debug.Log($"[Final] 이름표 {total}개 중 {renamed}개 이름을 양식에 맞췄습니다.");
 
+        // 바 상판: 금속은 반사에 자기 색을 곱하므로, 거의 검정(0.07)이면 반사도 사라짐 → 밝은 스테인리스로
+        var barTop = AssetDatabase.LoadAssetAtPath<Material>("Assets/Final/Materials/LF_BarTop.mat");
+        if (barTop != null)
+        {
+            barTop.SetColor("_BaseColor", new Color(0.85f, 0.85f, 0.88f));
+            barTop.SetFloat("_Metallic", 1f);
+            barTop.SetFloat("_Smoothness", 0.985f);   // 거의 거울처럼 또렷하게 비침
+            EditorUtility.SetDirty(barTop);
+        }
+
         // 반사 프로브 굽기 (바 카운터 상판이 주변을 비추게)
         var probe = GameObject.Find("ReflectionProbe_Room");
         var rp = probe != null ? probe.GetComponent<ReflectionProbe>() : Object.FindFirstObjectByType<ReflectionProbe>();
         if (rp != null)
         {
             string path = "Assets/Final/LF_ReflectionProbe.exr";
+            rp.cullingMask = ~0;                          // 모든 레이어(벽, 바, 포스터)를 찍음
+            rp.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.Skybox;
+            rp.resolution = 512;
             if (Lightmapping.BakeReflectionProbe(rp, path))
             {
                 AssetDatabase.ImportAsset(path);
-                rp.bakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
+                // 구운 큐브맵을 씬에 직접 연결해 둔다 (Baked 방식은 Lighting Data가 없으면 씬을 다시 열 때 비어 버림)
+                rp.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
+                rp.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
                 EditorUtility.SetDirty(rp);
                 Debug.Log("[Final] Reflection Probe를 구웠습니다: " + path);
             }
             else Debug.LogError("[Final] Reflection Probe 굽기 실패");
         }
         else Debug.LogError("[Final] Reflection Probe가 없습니다.");
+
+        BakeBarProbe();
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
@@ -667,5 +684,46 @@ public static class LF_FinalCheck
         camGo.transform.rotation = Quaternion.LookRotation(shots[0, 1] - shots[0, 0]);
         EditorUtility.SetDirty(sc);
         Debug.Log("[Final] 투어 카메라 경로를 요구 항목 순서로 다시 놓았습니다 (제어점 13개, 65초).");
+    }
+
+    // ---------------- 바 전용 반사 프로브 ----------------
+    // 방 전체 프로브는 방 한가운데에서 찍어서 바의 술병과 아치가 거의 담기지 않음.
+    // 바 바로 위에 작은 프로브를 두고 바 영역에 맞춘 Box Projection으로 구워, 상판에 술병, 선반, 아치가 비치게 한다.
+    static void BakeBarProbe()
+    {
+        var old = GameObject.Find("ReflectionProbe_Bar");
+        if (old != null) Object.DestroyImmediate(old);
+        var go = new GameObject("ReflectionProbe_Bar");
+        var root = GameObject.Find("Final_Additions");
+        if (root != null) go.transform.SetParent(root.transform, false);
+        go.transform.position = new Vector3(-4.2f, 1.45f, -6.0f);      // 상판(높이 1.12) 바로 위, 앞 카운터와 뒷장 사이
+        var rp = go.AddComponent<ReflectionProbe>();
+        rp.mode = UnityEngine.Rendering.ReflectionProbeMode.Baked;
+        rp.size = new Vector3(3.8f, 2.6f, 2.6f);                        // 바 카운터, 뒷장, 아치를 감싸는 상자
+        rp.boxProjection = true;
+        rp.importance = 2;                                               // 방 전체 프로브보다 우선
+        rp.blendDistance = 0.3f;
+        rp.resolution = 512;
+        rp.cullingMask = ~0;
+        rp.clearFlags = UnityEngine.Rendering.ReflectionProbeClearFlags.Skybox;
+        string path = "Assets/Final/LF_ReflectionProbe_Bar.exr";
+        if (Lightmapping.BakeReflectionProbe(rp, path))
+        {
+            AssetDatabase.ImportAsset(path);
+            rp.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
+            rp.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
+            EditorUtility.SetDirty(rp);
+            Debug.Log("[Final] 바 전용 반사 프로브를 구웠습니다.");
+        }
+
+        // 반사 이름표를 술병 높이가 아니라 상판 바로 위로 내림
+        var top = GameObject.Find("BarCounter/Top");
+        var fl = top != null ? top.GetComponent<FinalLabel>() : null;
+        if (fl != null)
+        {
+            var so = new SerializedObject(fl);
+            var off = so.FindProperty("offset");
+            if (off != null) { off.vector3Value = new Vector3(0f, 0.12f, -0.25f); so.ApplyModifiedProperties(); }
+        }
     }
 }
