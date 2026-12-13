@@ -637,11 +637,14 @@ public static class LF_FinalCheck
             { new Vector3( 0.6f, 1.7f, -6.6f), new Vector3(-4.2f, 1.3f, -6.3f) },   // 입구에서 바 쪽
             { new Vector3(-2.4f, 1.5f, -4.0f), new Vector3(-4.0f, 1.0f, -6.0f) },   // 바 앞: 아치, 반사 상판, 그릇
             { new Vector3(-3.6f, 1.7f, -3.2f), new Vector3(-6.1f, 1.8f, -4.4f) },   // 바 옆 벽 타임테이블과 포스터
+            { new Vector3( 1.0f, 1.7f, -3.6f), new Vector3( 2.3f, 1.0f, -5.4f) },   // 엔지니어석: 믹싱 콘솔, 노트북, 랙
             { new Vector3(-1.0f, 1.8f, -1.4f), new Vector3( 0.0f, 3.3f,  0.8f) },   // 올려다본 미러볼
             { new Vector3( 0.0f, 2.7f, -0.6f), new Vector3( 0.0f, 0.1f,  1.9f) },   // 내려다본 바닥 로고 데칼
-            { new Vector3(-1.6f, 1.6f,  2.7f), new Vector3(-3.0f, 1.2f,  4.6f) },   // 무대 왼쪽: 모니터와 빛줄기
+            { new Vector3(-2.0f, 1.6f,  2.8f), new Vector3(-3.0f, 1.2f,  4.6f) },   // 무대 왼쪽: 모니터와 빛줄기
+            { new Vector3(-1.1f, 1.45f, 4.0f), new Vector3(-1.35f, 1.0f, 5.75f) },  // 기타
             { new Vector3( 0.0f, 1.7f,  3.0f), new Vector3( 0.0f, 1.8f,  6.0f) },   // 무대 가운데: 드럼, 무빙헤드
-            { new Vector3( 2.4f, 1.6f,  3.2f), new Vector3( 3.6f, 1.1f,  4.9f) },   // 키보드
+            { new Vector3( 1.1f, 1.45f, 4.0f), new Vector3( 1.35f, 1.0f, 5.75f) },  // 베이스
+            { new Vector3( 2.8f, 1.9f,  3.6f), new Vector3( 3.6f, 1.35f, 4.9f) },   // 키보드 (위에서 건반이 보이게)
             { new Vector3( 5.0f, 1.6f,  4.3f), new Vector3( 5.35f, 1.1f, 7.6f) },   // 대기실 출입구 커튼
             { new Vector3( 0.0f, 2.3f, -2.6f), new Vector3( 0.0f, 1.4f,  5.6f) },   // 물러나 공연장 전체
         };
@@ -659,10 +662,10 @@ public static class LF_FinalCheck
         sc.controlPoints = pts;
         sc.lookPoints = looks;
         sc.loop = false;
-        sc.duration = 50f;            // 구간마다 약 5.5초
+        sc.duration = 65f;            // 구간마다 약 5.4초
         camGo.transform.position = shots[0, 0];
         camGo.transform.rotation = Quaternion.LookRotation(shots[0, 1] - shots[0, 0]);
         EditorUtility.SetDirty(sc);
-        Debug.Log("[Final] 투어 카메라 경로를 요구 항목 순서로 다시 놓았습니다 (제어점 10개, 50초).");
+        Debug.Log("[Final] 투어 카메라 경로를 요구 항목 순서로 다시 놓았습니다 (제어점 13개, 65초).");
     }
 }
