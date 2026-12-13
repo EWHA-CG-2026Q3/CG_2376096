@@ -196,6 +196,8 @@ public static class LF_FinalCheck
         var fl = go.AddComponent<FinalLabel>();
         var so = new SerializedObject(fl);
         so.FindProperty("label").stringValue = "[기말] ProBuilder 메시: 스테이지 모니터";
+        var off = so.FindProperty("offset");
+        if (off != null) off.vector3Value = new Vector3(0f, 0.5f, 0f);   // 기본(1.5m 위)은 키 작은 모니터에서 너무 높음
         so.ApplyModifiedProperties();
         Debug.Log("[Final] 스테이지 모니터를 Extrude 4번으로 다시 만들었습니다.");
     }
