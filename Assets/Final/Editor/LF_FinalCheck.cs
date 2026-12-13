@@ -79,6 +79,23 @@ public static class LF_FinalCheck
             EditorUtility.SetDirty(barTop);
         }
 
+        // Baked 반사 프로브는 "Reflection Probe Static"으로 표시된 물체만 찍는다.
+        // 코드로 만든 물체에는 이 표시가 없어서 하늘만 찍혔으므로, 모든 렌더러에 이 표시 하나만 더한다
+        // (Batching Static 등은 건드리지 않아 무빙헤드, 미러볼처럼 움직이는 물체도 그대로 움직임)
+        int marked = 0;
+        foreach (var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+        {
+            if (r is ParticleSystemRenderer) continue;
+            var go = r.gameObject;
+            var f = GameObjectUtility.GetStaticEditorFlags(go);
+            if ((f & StaticEditorFlags.ReflectionProbeStatic) == 0)
+            {
+                GameObjectUtility.SetStaticEditorFlags(go, f | StaticEditorFlags.ReflectionProbeStatic);
+                marked++;
+            }
+        }
+        Debug.Log("[Final] 반사에 찍히도록 Reflection Probe Static을 " + marked + "개 물체에 표시했습니다.");
+
         // 반사 프로브 굽기 (바 카운터 상판이 주변을 비추게)
         var probe = GameObject.Find("ReflectionProbe_Room");
         var rp = probe != null ? probe.GetComponent<ReflectionProbe>() : Object.FindFirstObjectByType<ReflectionProbe>();
@@ -92,8 +109,8 @@ public static class LF_FinalCheck
             {
                 AssetDatabase.ImportAsset(path);
                 // 구운 큐브맵을 씬에 직접 연결해 둔다 (Baked 방식은 Lighting Data가 없으면 씬을 다시 열 때 비어 버림)
-                rp.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
                 rp.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
+                MakeRealtime(rp);
                 EditorUtility.SetDirty(rp);
                 Debug.Log("[Final] Reflection Probe를 구웠습니다: " + path);
             }
@@ -710,11 +727,11 @@ public static class LF_FinalCheck
         if (Lightmapping.BakeReflectionProbe(rp, path))
         {
             AssetDatabase.ImportAsset(path);
-            rp.mode = UnityEngine.Rendering.ReflectionProbeMode.Custom;
             rp.customBakedTexture = AssetDatabase.LoadAssetAtPath<Texture>(path);
-            EditorUtility.SetDirty(rp);
             Debug.Log("[Final] 바 전용 반사 프로브를 구웠습니다.");
         }
+        MakeRealtime(rp);
+        EditorUtility.SetDirty(rp);
 
         // 반사 이름표를 술병 높이가 아니라 상판 바로 위로 내림
         var top = GameObject.Find("BarCounter/Top");
@@ -725,5 +742,34 @@ public static class LF_FinalCheck
             var off = so.FindProperty("offset");
             if (off != null) { off.vector3Value = new Vector3(0f, 0.12f, -0.25f); so.ApplyModifiedProperties(); }
         }
+    }
+
+    // Realtime 프로브: Play를 시작할 때 한 번, Static 표시와 상관없이 장면의 모든 물체를 찍는다
+    static void EnableRealtimeProbesInQuality()
+    {
+        // Project Settings > Quality의 모든 단계에서 Realtime Reflection Probes를 켬 (꺼져 있으면 Realtime 프로브가 아무것도 찍지 않음)
+        var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset");
+        if (assets == null || assets.Length == 0) return;
+        var so = new SerializedObject(assets[0]);
+        var levels = so.FindProperty("m_QualitySettings");
+        for (int i = 0; levels != null && i < levels.arraySize; i++)
+        {
+            var p = levels.GetArrayElementAtIndex(i).FindPropertyRelative("realtimeReflectionProbes");
+            if (p != null) p.boolValue = true;
+        }
+        so.ApplyModifiedProperties();
+        QualitySettings.realtimeReflectionProbes = true;
+        AssetDatabase.SaveAssets();
+    }
+
+    static void MakeRealtime(ReflectionProbe rp)
+    {
+        EnableRealtimeProbesInQuality();
+        rp.mode = UnityEngine.Rendering.ReflectionProbeMode.Realtime;
+        rp.refreshMode = UnityEngine.Rendering.ReflectionProbeRefreshMode.OnAwake;
+        rp.timeSlicingMode = UnityEngine.Rendering.ReflectionProbeTimeSlicingMode.NoTimeSlicing;
+        rp.cullingMask = ~0;
+        rp.resolution = 512;
+        rp.hdr = true;
     }
 }

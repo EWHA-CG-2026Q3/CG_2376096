@@ -89,7 +89,7 @@ Material:
     - _Surface: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.1499998, b: 0.75, a: 0.07}
+    - _BaseColor: {r: 1, g: 0.14999977, b: 0.75, a: 0.07}
     - _BaseColorAddSubDiff: {r: 0, g: 0, b: 0, a: 0}
     - _CameraFadeParams: {r: 0, g: Infinity, b: 0, a: 0}
     - _Color: {r: 1, g: 0.14999998, b: 0.75, a: 0.07}
